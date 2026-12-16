@@ -275,23 +275,24 @@ async def _flush_usage(
         cache_read_tokens=read,
     )
   if vision_log.exists():
-    for raw in vision_log.read_text(encoding="utf-8", errors="replace").splitlines():
-      try:
-        item = json.loads(raw)
-      except ValueError:
-        continue
-      v_in = int(item.get("input_tokens") or 0)
-      v_out = int(item.get("output_tokens") or 0)
-      v_cache = int(item.get("cache_read_tokens") or 0)
-      if v_in or v_out:
-        in_tok += v_in
-        out_tok += v_out
-        await session.usage(
-            model,
-            input_tokens=v_in,
-            output_tokens=v_out,
-            cache_read_tokens=v_cache,
-        )
+    with contextlib.suppress(OSError):
+      for raw in vision_log.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+          item = json.loads(raw)
+        except ValueError:
+          continue
+        v_in = int(item.get("input_tokens") or 0)
+        v_out = int(item.get("output_tokens") or 0)
+        v_cache = int(item.get("cache_read_tokens") or 0)
+        if v_in or v_out:
+          in_tok += v_in
+          out_tok += v_out
+          await session.usage(
+              model,
+              input_tokens=v_in,
+              output_tokens=v_out,
+              cache_read_tokens=v_cache,
+          )
   return in_tok, out_tok
 
 

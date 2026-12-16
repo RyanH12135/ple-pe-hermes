@@ -19,6 +19,7 @@ import base64
 import json
 import os
 import posixpath
+import shlex
 import threading
 from typing import Any
 import urllib.request
@@ -348,8 +349,8 @@ def handle_inspect_image(args: dict[str, Any], **_kwargs: Any) -> str:
       return json.dumps({"error": "crop must be [x0, y0, x1, y1] normalized between 0.0 and 1.0"})
     out_png = f"/tmp/.ple_work/renders/crop_{uuid.uuid4().hex[:10]}.png"
     cmd = (
-        f"python3 -c {json.dumps(CROP_HELPER)}"
-        f" {json.dumps(resolved)} {json.dumps(out_png)} {json.dumps(json.dumps(crop))}"
+        f"python3 -c {shlex.quote(CROP_HELPER)}"
+        f" {shlex.quote(resolved)} {shlex.quote(out_png)} {shlex.quote(json.dumps(crop))}"
     )
     res = _relay_post("exec", {"command": cmd, "timeout_sec": 60}, timeout=120)
     if not res.get("ok", True) or res.get("exit_code") != 0:
@@ -374,8 +375,8 @@ def handle_inspect_image(args: dict[str, Any], **_kwargs: Any) -> str:
     # Auto-downscale into /tmp/.ple_work/renders/
     out_png = f"/tmp/.ple_work/renders/scale_{uuid.uuid4().hex[:10]}.png"
     cmd = (
-        f"python3 -c {json.dumps(CROP_HELPER)}"
-        f" {json.dumps(resolved)} {json.dumps(out_png)} ''"
+        f"python3 -c {shlex.quote(CROP_HELPER)}"
+        f" {shlex.quote(resolved)} {shlex.quote(out_png)} ''"
     )
     res = _relay_post("exec", {"command": cmd, "timeout_sec": 60}, timeout=120)
     if res.get("ok", True) and res.get("exit_code") == 0:
@@ -404,9 +405,9 @@ def handle_inspect_document_pages(args: dict[str, Any], **_kwargs: Any) -> str:
   out_dir = f"/tmp/.ple_work/renders/doc_{uuid.uuid4().hex[:10]}"
   crop_arg = json.dumps(crop) if (isinstance(crop, list) and len(crop) == 4) else ""
   cmd = (
-      f"python3 -c {json.dumps(RENDER_HELPER)}"
-      f" {json.dumps(resolved)} {json.dumps(pages)} {dpi}"
-      f" {json.dumps(out_dir)} {json.dumps(crop_arg)}"
+      f"python3 -c {shlex.quote(RENDER_HELPER)}"
+      f" {shlex.quote(resolved)} {shlex.quote(pages)} {dpi}"
+      f" {shlex.quote(out_dir)} {shlex.quote(crop_arg)}"
   )
   res = _relay_post("exec", {"command": cmd, "timeout_sec": 180}, timeout=240)
   if not res.get("ok", True):

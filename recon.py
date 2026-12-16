@@ -17,6 +17,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import re
+import shlex
 from typing import Any
 
 import taskbridge
@@ -261,7 +262,7 @@ async def collect_mcp_summary(session: taskbridge.Session) -> str:
 async def collect_workspace_brief(session: taskbridge.Session) -> ReconResult:
   """Runs read-only pre-flight discovery inside the task container."""
   mcp_summary = await collect_mcp_summary(session)
-  cmd = f"python3 -c {json.dumps(RECON_SCRIPT)} {json.dumps(session.workdir)}"
+  cmd = f"python3 -c {shlex.quote(RECON_SCRIPT)} {shlex.quote(session.workdir)}"
   try:
     res = await session.exec(cmd, timeout_sec=45)
     raw = (res.get("output") or "").strip()
@@ -339,10 +340,11 @@ async def collect_deliverable_diff(
   """Computes objective created/modified/deleted deliverables and checks ZIP/XLSX."""
   baseline_path = "/tmp/.ple_work/_baseline.json"
   try:
+    await session.exec("mkdir -p /tmp/.ple_work", timeout_sec=15)
     await session.write_file(baseline_path, json.dumps(baseline_files))
     cmd = (
-        f"python3 -c {json.dumps(DIFF_SCRIPT)}"
-        f" {json.dumps(baseline_path)} {json.dumps(session.workdir)}"
+        f"python3 -c {shlex.quote(DIFF_SCRIPT)}"
+        f" {shlex.quote(baseline_path)} {shlex.quote(session.workdir)}"
     )
     res = await session.exec(cmd, timeout_sec=60)
     raw = (res.get("output") or "").strip()
