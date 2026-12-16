@@ -305,7 +305,7 @@ def _call_vision_model(
 
   # Omit temperature/top_p so Claude Opus 5.5 and Gemini 4 both accept the call.
   client = openai.OpenAI(
-      base_url=base_url, api_key=api_key, timeout=300, max_retries=3
+      base_url=base_url, api_key=api_key, timeout=600, max_retries=3
   )
   effort = os.environ.get("PLE_VISION_EFFORT") or "medium"
   kwargs: dict[str, Any] = {
