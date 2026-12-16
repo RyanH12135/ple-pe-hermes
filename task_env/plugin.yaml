@@ -1,0 +1,7 @@
+name: task_env
+version: 2.0.0
+description: PLE Physical Engineering plugin — task container terminal backend, task-container multimodal vision & document page inspection, and PE system prompt protocol.
+kind: standalone
+provides_tools:
+  - inspect_image
+  - inspect_document_pages
