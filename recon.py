@@ -101,7 +101,7 @@ print(json.dumps({
 """
 
 DIFF_SCRIPT = r"""
-import json, os, sys, zipfile
+import io, json, os, sys, xml.etree.ElementTree as ET, zipfile
 
 BASELINE_PATH = sys.argv[1]
 WORKDIR = sys.argv[2] if len(sys.argv) > 2 else "/app"
@@ -120,6 +120,59 @@ SKIP_DIRS = {
     ".git", "__pycache__", "node_modules", ".venv", "venv", ".cache",
 }
 EXCEL_ERRS = {"#REF!", "#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#NUM!", "#NULL!"}
+
+def scan_xlsx_bytes(raw_bytes):
+    info = {"sheets": [], "formula_count": 0, "uncached_formulas": 0, "formula_errors": []}
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+            ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+            for sname in sorted(n for n in zf.namelist() if n.startswith("xl/worksheets/sheet") and n.endswith(".xml")):
+                root = ET.fromstring(zf.read(sname))
+                for c in root.findall(".//m:c", ns):
+                    f = c.find("m:f", ns)
+                    v = c.find("m:v", ns)
+                    if f is not None:
+                        info["formula_count"] += 1
+                        if v is None or (v.text or "").strip() == "":
+                            info["uncached_formulas"] += 1
+    except Exception:
+        pass
+    try:
+        import openpyxl
+        wb_val = openpyxl.load_workbook(io.BytesIO(raw_bytes), data_only=True, read_only=True)
+        for sname in wb_val.sheetnames[:30]:
+            ws_v = wb_val[sname]
+            info["sheets"].append(f"{sname} ({ws_v.max_row}x{ws_v.max_column})")
+            for r_idx, rv in enumerate(ws_v.iter_rows(values_only=True), start=1):
+                for c_idx, vv in enumerate(rv, start=1):
+                    if isinstance(vv, str) and vv.strip() in EXCEL_ERRS:
+                        if len(info["formula_errors"]) < 25:
+                            info["formula_errors"].append(f"{sname}!R{r_idx}C{c_idx}={vv.strip()}")
+        wb_val.close()
+    except Exception as exc:
+        info["openpyxl_error"] = f"{type(exc).__name__}: {exc}"
+    return info
+
+def scan_pdf_bytes(raw_bytes):
+    try:
+        import fitz
+        doc = fitz.open(stream=raw_bytes, filetype="pdf")
+        n = len(doc)
+        doc.close()
+        return {"pages": n}
+    except Exception:
+        return {"bytes": len(raw_bytes)}
+
+def scan_json_bytes(raw_bytes):
+    try:
+        obj = json.loads(raw_bytes.decode("utf-8"))
+        if isinstance(obj, dict):
+            return {"valid_json": True, "keys": list(obj.keys())[:20]}
+        if isinstance(obj, list):
+            return {"valid_json": True, "list_len": len(obj)}
+        return {"valid_json": True, "type": type(obj).__name__}
+    except Exception as exc:
+        return {"valid_json": False, "error": f"{type(exc).__name__}: {exc}"}
 
 created = []
 modified = []
@@ -152,6 +205,7 @@ for old_path in sorted(baseline):
 
 zip_inspections = {}
 xlsx_inspections = {}
+extra_inspections = {}
 
 for path, size in created + modified:
     low = path.lower()
@@ -163,39 +217,28 @@ for path, size in created + modified:
                     "count": len(zf.infolist()),
                     "members": members,
                 }
+                for zi in zf.infolist()[:120]:
+                    ml = zi.filename.lower()
+                    if zi.file_size == 0 or zi.file_size > 25_000_000:
+                        continue
+                    key = f"{path}::{zi.filename}"
+                    if ml.endswith((".xlsx", ".xlsm")):
+                        xlsx_inspections[key] = scan_xlsx_bytes(zf.read(zi.filename))
+                    elif ml.endswith(".pdf"):
+                        extra_inspections[key] = scan_pdf_bytes(zf.read(zi.filename))
+                    elif ml.endswith(".json"):
+                        extra_inspections[key] = scan_json_bytes(zf.read(zi.filename))
         except Exception as exc:
             zip_inspections[path] = {"error": f"{type(exc).__name__}: {exc}"}
-    elif low.endswith((".xlsx", ".xlsm")) and size > 0:
+    elif low.endswith((".xlsx", ".xlsm")) and 0 < size <= 25_000_000:
         try:
-            import openpyxl
-            wb_val = openpyxl.load_workbook(path, data_only=True, read_only=True)
-            wb_frm = openpyxl.load_workbook(path, data_only=False, read_only=True)
-            sheets = []
-            errors = []
-            formula_count = 0
-            for sname in wb_val.sheetnames[:30]:
-                ws_v = wb_val[sname]
-                ws_f = wb_frm[sname]
-                sheets.append(f"{sname} ({ws_v.max_row}x{ws_v.max_column})")
-                for r_idx, (rv, rf) in enumerate(
-                    zip(ws_v.iter_rows(values_only=True), ws_f.iter_rows(values_only=True)),
-                    start=1,
-                ):
-                    for c_idx, (vv, vf) in enumerate(zip(rv, rf), start=1):
-                        if isinstance(vf, str) and vf.startswith("="):
-                            formula_count += 1
-                        if isinstance(vv, str) and vv.strip() in EXCEL_ERRS:
-                            if len(errors) < 25:
-                                errors.append(f"{sname}!R{r_idx}C{c_idx}={vv.strip()}")
-            wb_val.close()
-            wb_frm.close()
-            xlsx_inspections[path] = {
-                "sheets": sheets,
-                "formula_count": formula_count,
-                "formula_errors": errors,
-            }
+            xlsx_inspections[path] = scan_xlsx_bytes(open(path, "rb").read())
         except Exception as exc:
             xlsx_inspections[path] = {"error": f"{type(exc).__name__}: {exc}"}
+    elif low.endswith(".pdf") and 0 < size <= 25_000_000:
+        extra_inspections[path] = scan_pdf_bytes(open(path, "rb").read())
+    elif low.endswith(".json") and 0 < size <= 10_000_000:
+        extra_inspections[path] = scan_json_bytes(open(path, "rb").read())
 
 print(json.dumps({
     "created": created[:120],
@@ -203,6 +246,7 @@ print(json.dumps({
     "deleted": deleted[:60],
     "zip_inspections": zip_inspections,
     "xlsx_inspections": xlsx_inspections,
+    "extra_inspections": extra_inspections,
 }))
 """
 
@@ -298,8 +342,13 @@ async def collect_workspace_brief(session: taskbridge.Session) -> ReconResult:
 
   avail_bins = [k for k, v in bins.items() if v]
   avail_pkgs = [k for k, v in pkgs.items() if v]
+  has_lo = bool(bins.get("libreoffice") or bins.get("soffice"))
   if avail_bins:
     lines.append(f"- CLI utilities: `{', '.join(avail_bins)}`")
+  lines.append(
+      "- LibreOffice formula recalculation available: "
+      + ("**YES**" if has_lo else "**NO** (do NOT leave uncached `=FORMULA` cells without evaluated values; verify with `openpyxl(..., data_only=True)`)")
+  )
   if avail_pkgs:
     lines.append(f"- Python libraries: `{', '.join(avail_pkgs)}`")
 
@@ -315,8 +364,8 @@ async def collect_workspace_brief(session: taskbridge.Session) -> ReconResult:
       lines.append(f"- `{path}` ({_fmt_size(int(size))})")
 
   if files:
-    shown = min(len(files), 140)
-    lines.append(f"\n## Project File Tree (showing {shown} of {total_files})")
+    shown = min(len(files), 220)
+    lines.append(f"\n## Complete Project File Inventory (showing {shown} of {total_files})")
     for path, size in files[:shown]:
       lines.append(f"- `{path}` ({_fmt_size(int(size))})")
     if total_files > shown:
@@ -361,6 +410,7 @@ async def collect_deliverable_diff(
   deleted = data.get("deleted") or []
   zips = data.get("zip_inspections") or {}
   xlsxs = data.get("xlsx_inspections") or {}
+  extras = data.get("extra_inspections") or {}
 
   lines = ["## Objective Filesystem Deliverable Snapshot"]
   lines.append(
@@ -391,19 +441,31 @@ async def collect_deliverable_diff(
           lines.append(f"  - `{mname}` ({_fmt_size(int(msz))})")
 
   if xlsxs:
-    lines.append("\n### Excel Workbook Automated Scan")
+    lines.append("\n### Excel Workbook Automated Scan (Loose & Inside ZIPs)")
     for xp, info in xlsxs.items():
       if "error" in info:
         lines.append(f"- `{xp}`: **ERROR** `{info['error']}`")
       else:
         errs = info.get("formula_errors") or []
+        uncached = int(info.get("uncached_formulas") or 0)
         lines.append(
             f"- `{xp}`: sheets={', '.join(info.get('sheets') or [])}; "
             f"formulas={info.get('formula_count', 0)}; "
+            f"uncached_formulas={uncached}; "
             f"cached_formula_errors={len(errs)}"
         )
+        if uncached > 0:
+          lines.append(
+              f"  - **UNCACHED FORMULAS WARNING**: {uncached} formula cell(s)"
+              " have no cached `<v>` value (will read as `None` under `data_only=True`!)"
+          )
         if errs:
           lines.append(f"  - **FORMULA ERRORS FOUND**: {', '.join(errs[:15])}")
+
+  if extras:
+    lines.append("\n### PDF / JSON Automated Checks (Loose & Inside ZIPs)")
+    for ep, info in extras.items():
+      lines.append(f"- `{ep}`: `{json.dumps(info)}`")
 
   if not created and not modified:
     lines.append(

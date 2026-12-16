@@ -43,8 +43,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 HERMES = "/opt/harness/venv/bin/hermes"
 
 MAX_TURNS_LEAD = int(os.environ.get("PLE_MAX_TURNS_LEAD", "500"))
-MAX_TURNS_AUDIT = int(os.environ.get("PLE_MAX_TURNS_AUDIT", "140"))
-MAX_TURNS_FIX = int(os.environ.get("PLE_MAX_TURNS_FIX", "220"))
+MAX_TURNS_AUDIT = int(os.environ.get("PLE_MAX_TURNS_AUDIT", "180"))
+MAX_TURNS_FIX = int(os.environ.get("PLE_MAX_TURNS_FIX", "240"))
 MAX_AUDIT_ROUNDS = int(os.environ.get("PLE_MAX_AUDIT_ROUNDS", "2"))
 ENABLE_MULTIPHASE = os.environ.get("PLE_ENABLE_MULTIPHASE", "1") == "1"
 ENABLE_VISION = os.environ.get("PLE_ENABLE_VISION", "1") == "1"
@@ -497,9 +497,9 @@ async def solve(session: taskbridge.Session) -> str:
     # --- Phase 1: Lead Principal Physical Engineer ---
     left = session.time_left()
     if left is not None and MAX_AUDIT_ROUNDS > 0:
-      # Allocate up to 65% of remaining time (always leaving at least 60 min on
-      # 6-hour tasks for adversarial audit & remediation).
-      reserve_for_qa = min(max(left * 0.32, 1800.0), 6000.0)
+      # Allocate ~65% to Lead PE, reserving up to 2 hours on 6-hour tasks for
+      # blind adversarial PE audit, remediation, and optimization cycles.
+      reserve_for_qa = min(max(left * 0.35, 2400.0), 7200.0)
       lead_cap = max(900.0, left - reserve_for_qa)
     else:
       lead_cap = None
@@ -526,7 +526,8 @@ async def solve(session: taskbridge.Session) -> str:
     if best_summary:
       session.final_message = best_summary
 
-    # --- Phases 2 & 3: Independent Clean-Context PE Audit & Remediation Loop ---
+    # --- Phases 2 & 3: Independent Blind PE Audit & Remediation Loop ---
+    prev_audit_report: str | None = None
     for round_idx in range(1, MAX_AUDIT_ROUNDS + 1):
       left = session.time_left()
       if left is not None and left < MIN_AUDIT_REMAINING_SEC:
@@ -539,13 +540,15 @@ async def solve(session: taskbridge.Session) -> str:
           session, rec.baseline_files
       )
       audit_cap = (
-          min(2400.0, max(480.0, left * 0.28)) if left is not None else 2400.0
+          min(3000.0, max(600.0, left * 0.30)) if left is not None else 3000.0
       )
+      # Round 1 is strictly blind (no lead summary) to eliminate confirmation bias.
+      # Round 2+ receives the prior round's defect list to confirm every fix.
       audit_query = prompts.build_auditor_query(
           instruction=session.instruction,
           recon_brief=rec.brief_markdown,
           deliverable_diff=diff_report,
-          lead_summary=best_summary or session.final_message or "(none)",
+          prior_audit_context=prev_audit_report if round_idx > 1 else None,
           audit_round=round_idx,
           workdir=session.workdir,
       )
@@ -568,9 +571,11 @@ async def solve(session: taskbridge.Session) -> str:
         break
 
       verdict = parse_audit_verdict(audit_report)
+      prev_audit_report = audit_report
       await session.log(
           f"ple-pe: audit round {round_idx} verdict={verdict}"
-          f" report_head={audit_report[:400]!r}"
+          f" report_head={audit_report[:800]!r}"
+          f" report_tail={audit_report[-600:]!r}"
       )
       if verdict == "PASS":
         break
