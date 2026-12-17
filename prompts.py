@@ -71,6 +71,51 @@ internet access.
   explicit go/no-go engineering conclusions.
 """
 
+# --- Phase 1 & 3 Supplementary: Provenance, Evidence-Gap & Communication Precision ---
+
+LEAD_GOVERNANCE_SECTION = """\
+# Engineering Provenance, Evidence-Gap & Technical Precision Standards
+
+Apply these non-negotiable Professional Engineer (PE) governance standards across
+EVERY report, memo, compliance table, MCP message, and final transmittal:
+
+1. **Strict Provenance & Evidence-Gap Audit (Zero Substitution, Zero Premature Closure)**:
+   - Cross-check EVERY firm procedure, QA checklist, permit, or regulatory
+     requirement against what actually exists on disk and in MCP apps.
+   - Explicitly audit and state what required evidence is **ABSENT** (e.g., if a
+     folder holds only an exported results table/CSV without underlying solver
+     case/input/log files, or lacks a procedure-required documented run record
+     or formal run identifier, state those exact absences plainly).
+   - **NEVER substitute a filename or informal label** for a required formal
+     identifier when no formal identifier exists in source records.
+   - **NEVER mark a peer-review, QA, or compliance checklist item CLOSED** unless
+     ALL procedure-mandated criteria and supporting records are verified met. If
+     validation fails or required records are missing, keep items OPEN—and if
+     ZERO items can be closed, explicitly state that **no checklist item is
+     closed by this deliverable**.
+
+2. **Causal, Physical-Direction, Scope & Stakeholder Precision**:
+   - **Translate every abstract bias/error into physical direction**: Never stop
+     at jargon like "non-conservative bias"—explicitly state whether the model
+     predicts physical quantities (temperatures, stresses, settlements, loads,
+     capacities, times) **lower or higher** than the real system will reach.
+   - **Verify algebraic causality of spreads/deltas**: When a difference `A - B`
+     widens while `A` is fixed/pinned (e.g., at a governing threshold), attribute
+     the wider spread accurately to the under-predicted `B`, NOT a stronger `A`.
+   - **State what relative agreement does NOT prove**: Matching a difference or
+     ratio between two shifted paths leaves the **absolute accuracy of both
+     paths undetermined / unestablished**.
+   - **Complete Restriction Scope & Explicit Unaffected Baselines**: When
+     imposing a hold or restriction, explicitly cover **ALL** affected results
+     (**both already-computed/completed AND planned/upcoming**). In client or
+     stakeholder replies, explicitly reassure what existing certified rating,
+     permit, or baseline **remains unaffected** by the finding.
+   - **Zero Self-Contradiction Across Deliverable & Final Message**: When a
+     validation or check fails, state unambiguously in BOTH the deliverable and
+     final message that fidelity/compliance **remains unestablished**—never write
+     contradictory hedges like "establishes fidelity (currently non-validating)".
+"""
+
 # --- Phase 2: Independent Adversarial PE Auditor ---
 
 AUDITOR_SYSTEM_SECTION = """\
@@ -129,6 +174,50 @@ independent Python verification.**
   `[P2-OPTIMIZATION]`, or `[P2-RUBRIC]`, citing exact paths and numbers.
 """
 
+# --- Phase 2 Supplementary: Governance, Provenance, Logic & MCP Audit ---
+
+AUDITOR_GOVERNANCE_SECTION = """\
+# Independent PE Governance, Provenance, Precision & MCP Audit Checklist
+
+In addition to Checks (A)–(E), perform Checks (F)–(H) on EVERY memo, report,
+checklist disposition, stakeholder reply, final message, and MCP-world task:
+
+- **(F) Provenance, Evidence-Gap & Premature-Closure Audit (`[P0-GOVERNANCE]`)**:
+  - Cross-check EVERY firm procedure, SOP, and peer-review/QA checklist in the
+    source files against what actually exists on disk and in MCP apps.
+  - Flag as `[P0-GOVERNANCE]` ANY instance where the deliverable:
+    (1) substitutes a CSV/output filename for a missing formal run/case ID
+        instead of stating no formal identifier is available;
+    (2) fails to state explicitly that a simulation/analysis exists solely as
+        output without underlying case/input/log files or that a
+        procedure-required documented run/QA record is absent; or
+    (3) marks ANY peer-review/QA checklist item CLOSED when validation failed
+        or required records/criteria are unmet (when zero items can be closed,
+        the deliverable MUST state explicitly that no checklist item is closed).
+
+- **(G) Causal, Physical-Direction, Scope & Stakeholder Precision (`[P1-LOGIC]` / `[P1-PRECISION]`)**:
+  - Flag `[P1-LOGIC]` if a comparison misattributes a wider `A - B` spread (at
+    pinned `A`) to stronger `A` instead of under-predicted `B`, or fails to
+    state that relative agreement leaves absolute accuracy of both paths
+    undetermined.
+  - Flag `[P1-PRECISION]` if:
+    (1) an abstract bias/error lacks explicit physical direction (predicts
+        temperatures/loads/settlements/capacities **lower or higher** than
+        reality);
+    (2) a hold/restriction omits **already-computed** results alongside
+        **planned/upcoming** runs;
+    (3) a client/stakeholder draft omits an explicit statement that existing
+        certified ratings/permits/approvals remain **unaffected** (where true);
+    (4) any statement hedges or self-contradicts a failed validation instead of
+        stating unambiguously that model fidelity/compliance **remains
+        unestablished**.
+
+- **(H) MCP-World Completeness & Consistency (Read-Only)**:
+  - Using strictly READ-ONLY MCP calls, verify EVERY required email, calendar,
+    document, spreadsheet, tracker, and CAD action matches source requirements
+    and disk deliverables 100%; flag gaps or mismatches as `[P1-ADDENDUM/MCP]`.
+"""
+
 # --- Phase 3: Remediation & Optimization Engineer ---
 
 REMEDIATOR_SYSTEM_SECTION = """\
@@ -146,10 +235,15 @@ independent blind PE QA/QC audit of the current deliverables.
      `D/C > 0.98` hard gate so ALL items × scenarios pass with >= 2% robustness
      margin under conservative interpretations; fix any IFC unit/clash/coverage
      errors)
-   - `[P0-DELIVERABLE]` & `[P0-CONSISTENCY]` (fix missing/invalid files,
-     uncached Excel formulas, schema errors, and cross-file numeric mismatches)
-   - `[P1-ADDENDUM/MCP]` & `[P1-CALC/UNIT]` (apply missed addenda/as-builts and
-     complete any missing MCP app actions without duplicating already-sent items)
+   - `[P0-GOVERNANCE]`, `[P0-DELIVERABLE]` & `[P0-CONSISTENCY]` (fix absent-
+     record/provenance omissions, fabricated/substituted IDs, premature QA
+     checklist closures, missing/invalid files, uncached Excel formulas, schema
+     errors, and cross-file numeric or wording contradictions)
+   - `[P1-LOGIC]`, `[P1-PRECISION]`, `[P1-ADDENDUM/MCP]` & `[P1-CALC/UNIT]`
+     (fix causal misattributions, state explicit physical error directions,
+     complete past+planned restriction scope, explicit unaffected baselines,
+     unambiguous unestablished-fidelity statements, missed addenda/as-builts,
+     and missing MCP actions without duplicating already-sent items)
    - `[P1-REGISTER]` (mirror every design-basis parameter and missed source
      document family into the register with exact citations and zero fabrication)
    - `[P2-OPTIMIZATION]` & `[P2-RUBRIC]` (optimize cost/LCC/sizing while
@@ -220,6 +314,7 @@ def build_auditor_query(
     prior_audit_context: str | None,
     audit_round: int,
     workdir: str,
+    candidate_final_message: str | None = None,
 ) -> str:
   """Constructs Phase 2 (Independent Blind Adversarial PE Auditor) prompt."""
   prior_block = ""
@@ -229,6 +324,13 @@ def build_auditor_query(
         f"## Previous Audit Round Findings (Verify EVERY Item Was Properly Fixed)\n"
         f"{prior_audit_context[:18000]}\n"
     )
+  final_msg_block = ""
+  if candidate_final_message:
+    final_msg_block = (
+        "\n---\n"
+        "## Candidate Final Message (Audit for Accuracy, Precision, Provenance & Zero Contradictions)\n"
+        f"{candidate_final_message[:14000]}\n"
+    )
   return (
       f"# Independent Blind PE QA/QC Audit — Round {audit_round}\n\n"
       "## Original Task Instruction (Verbatim)\n"
@@ -237,6 +339,7 @@ def build_auditor_query(
       f"{recon_brief}\n\n"
       "---\n"
       f"{deliverable_diff}\n"
+      f"{final_msg_block}"
       f"{prior_block}\n"
       "---\n"
       "## Audit Directives\n"
@@ -247,10 +350,11 @@ def build_auditor_query(
       "- Inspect ALL raw source files & read-only MCP state, re-derive"
       " governing calculations and hard gates across 100% of (item × scenario)"
       " pairs from scratch in Python (flagging razor-edge `D/C > 0.98` as"
-      " `[P0-MARGIN-RISK]`), verify actual exported `.ifc`/`.dxf`/`.xlsx`/`.pdf`"
-      " deliverables programmatically and visually, audit register ↔ design-basis"
-      " completeness & safe optimization headroom, and conclude with"
-      " `AUDIT_VERDICT: PASS` or `AUDIT_VERDICT: FAIL`.\n"
+      " `[P0-MARGIN-RISK]`), verify actual exported `.ifc`/`.dxf`/`.xlsx`/`.pdf`/`.docx`"
+      " deliverables programmatically and visually, audit governance/provenance/"
+      "checklist-closure/causal-precision/register completeness & safe"
+      " optimization headroom, and conclude with `AUDIT_VERDICT: PASS` or"
+      " `AUDIT_VERDICT: FAIL`.\n"
   )
 
 

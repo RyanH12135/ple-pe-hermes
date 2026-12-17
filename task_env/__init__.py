@@ -205,16 +205,20 @@ def register(ctx):
         ),
     )
 
-  prompt_file = os.environ.get("PLE_PHASE_PROMPT_FILE")
-  if prompt_file and os.path.isfile(prompt_file):
-    try:
-      content = pathlib.Path(prompt_file).read_text(encoding="utf-8").strip()
-      if content:
-        ctx.register_system_prompt_section(
-            id="ple_engineering_protocol",
-            content=content[:3900],
-            position="after_memory",
-            max_chars=4000,
-        )
-    except Exception:  # pylint: disable=broad-exception-caught
-      pass
+  for env_key, section_id in (
+      ("PLE_PHASE_PROMPT_FILE", "ple_engineering_protocol"),
+      ("PLE_PHASE_PROMPT_EXTRA_FILE", "ple_governance_precision_protocol"),
+  ):
+    prompt_file = os.environ.get(env_key)
+    if prompt_file and os.path.isfile(prompt_file):
+      try:
+        content = pathlib.Path(prompt_file).read_text(encoding="utf-8").strip()
+        if content:
+          ctx.register_system_prompt_section(
+              id=section_id,
+              content=content[:3900],
+              position="after_memory",
+              max_chars=4000,
+          )
+      except Exception:  # pylint: disable=broad-exception-caught
+        pass

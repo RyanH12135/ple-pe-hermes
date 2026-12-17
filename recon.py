@@ -235,6 +235,25 @@ def scan_ifc_file(path):
     except Exception as exc:
         return {"error": f"{type(exc).__name__}: {exc}"}
 
+def scan_docx_bytes(raw_bytes):
+    try:
+        import docx
+        doc = docx.Document(io.BytesIO(raw_bytes))
+        headings = [
+            p.text.strip()[:80]
+            for p in doc.paragraphs
+            if p.text.strip() and (p.style and "heading" in (p.style.name or "").lower())
+        ][:15]
+        non_empty = sum(1 for p in doc.paragraphs if p.text.strip())
+        return {
+            "paragraphs": non_empty,
+            "tables": len(doc.tables),
+            "inline_shapes": len(doc.inline_shapes),
+            "headings": headings,
+        }
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
 def scan_dxf_bytes(raw_bytes):
     try:
         import ezdxf
@@ -308,6 +327,8 @@ for path, size in created + modified:
                         extra_inspections[key] = scan_json_bytes(zf.read(zi.filename))
                     elif ml.endswith(".dxf"):
                         extra_inspections[key] = scan_dxf_bytes(zf.read(zi.filename))
+                    elif ml.endswith(".docx"):
+                        extra_inspections[key] = scan_docx_bytes(zf.read(zi.filename))
         except Exception as exc:
             zip_inspections[path] = {"error": f"{type(exc).__name__}: {exc}"}
     elif low.endswith((".xlsx", ".xlsm")) and 0 < size <= 25_000_000:
@@ -317,6 +338,8 @@ for path, size in created + modified:
             xlsx_inspections[path] = {"error": f"{type(exc).__name__}: {exc}"}
     elif low.endswith(".pdf") and 0 < size <= 25_000_000:
         extra_inspections[path] = scan_pdf_bytes(open(path, "rb").read())
+    elif low.endswith(".docx") and 0 < size <= 25_000_000:
+        extra_inspections[path] = scan_docx_bytes(open(path, "rb").read())
     elif low.endswith(".json") and 0 < size <= 10_000_000:
         extra_inspections[path] = scan_json_bytes(open(path, "rb").read())
     elif low.endswith(".ifc") and 0 < size <= 60_000_000:

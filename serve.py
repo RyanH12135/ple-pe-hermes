@@ -308,6 +308,7 @@ async def run_hermes_phase(
     enable_vision: bool,
     update_final: bool,
     disable_delegation: bool = False,
+    extra_system_section: str | None = None,
 ) -> tuple[str, int, int, int]:
   """Runs one isolated Hermes subprocess phase with its own fresh scratch home.
 
@@ -326,6 +327,9 @@ async def run_hermes_phase(
     query_file.write_text(query_text, encoding="utf-8")
     prompt_file = home / "phase_system.md"
     prompt_file.write_text(system_section, encoding="utf-8")
+    extra_prompt_file = home / "phase_system_extra.md"
+    if extra_system_section:
+      extra_prompt_file.write_text(extra_system_section, encoding="utf-8")
     vision_log = home / "vision_usage.jsonl"
 
     provider, model, model_env = model_provider()
@@ -363,6 +367,9 @@ async def run_hermes_phase(
         PLE_VISION_MODEL=os.environ.get("MODEL_NAME", ""),
         PLE_VISION_USAGE_LOG=str(vision_log),
         PLE_PHASE_PROMPT_FILE=str(prompt_file),
+        PLE_PHASE_PROMPT_EXTRA_FILE=(
+            str(extra_prompt_file) if extra_system_section else ""
+        ),
         NO_COLOR="1",
         TERM="dumb",
     )
@@ -516,6 +523,7 @@ async def solve(session: taskbridge.Session) -> str:
         phase_name="lead",
         query_text=lead_query,
         system_section=prompts.LEAD_SYSTEM_SECTION,
+        extra_system_section=prompts.LEAD_GOVERNANCE_SECTION,
         max_turns=MAX_TURNS_LEAD,
         phase_cap_sec=lead_cap,
         enable_vision=ENABLE_VISION,
@@ -542,8 +550,11 @@ async def solve(session: taskbridge.Session) -> str:
       audit_cap = (
           min(3000.0, max(600.0, left * 0.30)) if left is not None else 3000.0
       )
-      # Round 1 is strictly blind (no lead summary) to eliminate confirmation bias.
-      # Round 2+ receives the prior round's defect list to confirm every fix.
+      # Keep Round 1 blind to the lead's summary when disk deliverables exist
+      # (prevents confirmation bias on numeric/CAD tasks); pass candidate final
+      # message when no files were created/modified (pure text/MCP-world tasks)
+      # or on Round 2+ so final_message.md itself is audited for contradictions.
+      no_disk_changes = "Created: **0** | Modified: **0**" in diff_report
       audit_query = prompts.build_auditor_query(
           instruction=session.instruction,
           recon_brief=rec.brief_markdown,
@@ -551,6 +562,9 @@ async def solve(session: taskbridge.Session) -> str:
           prior_audit_context=prev_audit_report if round_idx > 1 else None,
           audit_round=round_idx,
           workdir=session.workdir,
+          candidate_final_message=(
+              best_summary if (no_disk_changes or round_idx > 1) else None
+          ),
       )
       try:
         audit_report, _, _, _ = await run_hermes_phase(
@@ -559,6 +573,7 @@ async def solve(session: taskbridge.Session) -> str:
             phase_name=f"audit-r{round_idx}",
             query_text=audit_query,
             system_section=prompts.AUDITOR_SYSTEM_SECTION,
+            extra_system_section=prompts.AUDITOR_GOVERNANCE_SECTION,
             max_turns=MAX_TURNS_AUDIT,
             phase_cap_sec=audit_cap,
             enable_vision=ENABLE_VISION,
@@ -621,6 +636,7 @@ async def solve(session: taskbridge.Session) -> str:
             phase_name=f"fix-r{round_idx}",
             query_text=fix_query,
             system_section=prompts.REMEDIATOR_SYSTEM_SECTION,
+            extra_system_section=prompts.LEAD_GOVERNANCE_SECTION,
             max_turns=MAX_TURNS_FIX,
             phase_cap_sec=fix_cap,
             enable_vision=ENABLE_VISION,
