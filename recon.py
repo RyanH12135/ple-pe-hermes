@@ -174,6 +174,84 @@ def scan_json_bytes(raw_bytes):
     except Exception as exc:
         return {"valid_json": False, "error": f"{type(exc).__name__}: {exc}"}
 
+def scan_ifc_file(path):
+    try:
+        import ifcopenshell, ifcopenshell.geom, ifcopenshell.util.unit
+        model = ifcopenshell.open(path)
+        scale = float(ifcopenshell.util.unit.calculate_unit_scale(model))
+        settings = ifcopenshell.geom.settings()
+        settings.set(settings.USE_WORLD_COORDS, True)
+        gmin = [1e30, 1e30, 1e30]
+        gmax = [-1e30, -1e30, -1e30]
+        boxes = []
+        counts = {}
+        shaped = 0
+        for prod in model.by_type("IfcProduct"):
+            cls = prod.is_a()
+            if cls in ("IfcSite", "IfcBuilding", "IfcBuildingStorey", "IfcSpace", "IfcOpeningElement"):
+                continue
+            counts[cls] = counts.get(cls, 0) + 1
+            if not getattr(prod, "Representation", None):
+                continue
+            try:
+                shape = ifcopenshell.geom.create_shape(settings, prod)
+                verts = shape.geometry.verts
+                if not verts:
+                    continue
+                xs, ys, zs = verts[0::3], verts[1::3], verts[2::3]
+                bmin = (min(xs), min(ys), min(zs))
+                bmax = (max(xs), max(ys), max(zs))
+                for i in range(3):
+                    gmin[i] = min(gmin[i], bmin[i])
+                    gmax[i] = max(gmax[i], bmax[i])
+                shaped += 1
+                if len(boxes) < 600:
+                    boxes.append((bmin, bmax, cls))
+            except Exception:
+                continue
+        overlaps = 0
+        for i in range(len(boxes)):
+            a0, a1, ac = boxes[i]
+            for j in range(i + 1, len(boxes)):
+                b0, b1, bc = boxes[j]
+                if (a0[0] + 0.002 < b1[0] and b0[0] + 0.002 < a1[0] and
+                    a0[1] + 0.002 < b1[1] and b0[1] + 0.002 < a1[1] and
+                    a0[2] + 0.002 < b1[2] and b0[2] + 0.002 < a1[2]):
+                    overlaps += 1
+        out = {
+            "schema": model.schema,
+            "unit_scale_to_m": scale,
+            "shaped_products": shaped,
+            "class_counts": dict(sorted(counts.items())[:20]),
+            "aabb_overlaps_gt2mm": overlaps,
+        }
+        if shaped:
+            out["world_bbox_m"] = {
+                "x": [round(gmin[0], 3), round(gmax[0], 3)],
+                "y": [round(gmin[1], 3), round(gmax[1], 3)],
+                "z": [round(gmin[2], 3), round(gmax[2], 3)],
+            }
+        return out
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+def scan_dxf_bytes(raw_bytes):
+    try:
+        import ezdxf
+        doc = ezdxf.read(io.StringIO(raw_bytes.decode("utf-8", errors="replace")))
+        msp = doc.modelspace()
+        counts = {}
+        for e in msp:
+            t = e.dxftype()
+            counts[t] = counts.get(t, 0) + 1
+        return {
+            "layers": len(doc.layers),
+            "entities": sum(counts.values()),
+            "types": dict(sorted(counts.items(), key=lambda kv: -kv[1])[:12]),
+        }
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
 created = []
 modified = []
 deleted = []
@@ -228,6 +306,8 @@ for path, size in created + modified:
                         extra_inspections[key] = scan_pdf_bytes(zf.read(zi.filename))
                     elif ml.endswith(".json"):
                         extra_inspections[key] = scan_json_bytes(zf.read(zi.filename))
+                    elif ml.endswith(".dxf"):
+                        extra_inspections[key] = scan_dxf_bytes(zf.read(zi.filename))
         except Exception as exc:
             zip_inspections[path] = {"error": f"{type(exc).__name__}: {exc}"}
     elif low.endswith((".xlsx", ".xlsm")) and 0 < size <= 25_000_000:
@@ -239,6 +319,10 @@ for path, size in created + modified:
         extra_inspections[path] = scan_pdf_bytes(open(path, "rb").read())
     elif low.endswith(".json") and 0 < size <= 10_000_000:
         extra_inspections[path] = scan_json_bytes(open(path, "rb").read())
+    elif low.endswith(".ifc") and 0 < size <= 60_000_000:
+        extra_inspections[path] = scan_ifc_file(path)
+    elif low.endswith(".dxf") and 0 < size <= 25_000_000:
+        extra_inspections[path] = scan_dxf_bytes(open(path, "rb").read())
 
 print(json.dumps({
     "created": created[:120],
@@ -463,7 +547,7 @@ async def collect_deliverable_diff(
           lines.append(f"  - **FORMULA ERRORS FOUND**: {', '.join(errs[:15])}")
 
   if extras:
-    lines.append("\n### PDF / JSON Automated Checks (Loose & Inside ZIPs)")
+    lines.append("\n### PDF / JSON / IFC / DXF Automated Checks (Loose & Inside ZIPs)")
     for ep, info in extras.items():
       lines.append(f"- `{ep}`: `{json.dumps(info)}`")
 
