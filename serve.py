@@ -613,6 +613,8 @@ async def solve(session: taskbridge.Session) -> str:
           minutes_left=int(fix_cap // 60) if fix_cap is not None else None,
       )
       try:
+        # Keep update_final=False while running so an interrupted or terse
+        # remediation pass never overwrites a complete Phase 1 engineering memo.
         fixed_summary, _, _, _ = await run_hermes_phase(
             session,
             relay,
@@ -622,10 +624,19 @@ async def solve(session: taskbridge.Session) -> str:
             max_turns=MAX_TURNS_FIX,
             phase_cap_sec=fix_cap,
             enable_vision=ENABLE_VISION,
-            update_final=True,
+            update_final=False,
         )
-        if fixed_summary and len(fixed_summary.strip()) >= 80:
-          best_summary = fixed_summary
+        cleaned = (fixed_summary or "").strip()
+        if cleaned:
+          prev = (best_summary or "").strip()
+          if not prev or len(cleaned) >= max(300, int(len(prev) * 0.5)):
+            best_summary = cleaned
+          else:
+            best_summary = (
+                f"{prev}\n\n---\n"
+                f"## Post-Audit Remediation Updates (Round {round_idx})\n\n"
+                f"{cleaned}"
+            )
           session.final_message = best_summary
       except Exception as exc:  # pylint: disable=broad-exception-caught
         await session.log(
