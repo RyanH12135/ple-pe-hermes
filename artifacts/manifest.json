@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-18T07:47:53Z",
+  "harness": {
+    "name": "ple-pe-hermes",
+    "model_api": "google-cloud/gemini-4-neon",
+    "tree": "d539a7d8c08b315d17c2356a5e2c24af747780c489a8dab2462d724ecef50cab",
+    "files": {
+      ".gitattributes": "100755 4d9a07bd18ec88b869362d6107f8b46b324a591a",
+      ".gitignore": "100755 367710c83a5d9c9734eeea7b7c4f6ba4074a6a53",
+      "LICENSE": "100755 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "README.md": "100755 a4f31850993721be9fe0174fb20094ff0ad1dd69",
+      "prompts.py": "100755 6e52c43691ff5a29e6b959f0008923be9e41fd7e",
+      "recon.py": "100755 06d87179ea3f8ec445384316e370915fd2bf727d",
+      "serve.py": "100755 8d370a83eaede58c3e58278baed4961861844cca",
+      "submission.yaml": "100755 a91ca780b451772506423c9cfafde56710503d38",
+      "task_env/__init__.py": "100755 24dcb4ae2660d21f5ebbd673b79e29441f56d2ce",
+      "task_env/plugin.yaml": "100755 5852369c08d5bd5d7d36b3f670d7331bb4e48814",
+      "task_env/vision.py": "100755 1e79f8a8361dbcadf6516b523241fff14ebc74d0",
+      "taskbridge.py": "100755 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40",
+      "thinking_patch.py": "100755 32ed33970c9f5894dc4b3734994555b00dac11b0"
+    },
+    "commit": "139779a44f31a7eb53c93820cf2c8114d2008535",
+    "dirty": false
+  },
+  "tasks": {
+    "footing-settlement-verification": {
+      "run": "ple-pe-hermes-20261218-134729",
+      "trial": "footing-settlement-verification__VLYNZBs",
+      "ended": "ok",
+      "reward": 1.0,
+      "tree": "d539a7d8c08b315d17c2356a5e2c24af747780c489a8dab2462d724ecef50cab",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/Thelbridge_Verification_Memo_Item051_BlockC.docx": "8c4ba7483abb921e6da9d601157513d01227aec0"
+      },
+      "final_message": "e25dbedfea4ff97cd74e516ff81173ad58bfa16d",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}
