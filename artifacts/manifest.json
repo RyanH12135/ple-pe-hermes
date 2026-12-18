@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-18T07:47:53Z",
+  "created": "2026-12-18T13:27:04Z",
   "harness": {
     "name": "ple-pe-hermes",
     "model_api": "google-cloud/gemini-4-neon",
@@ -21,21 +21,91 @@
       "taskbridge.py": "100755 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40",
       "thinking_patch.py": "100755 32ed33970c9f5894dc4b3734994555b00dac11b0"
     },
-    "commit": "139779a44f31a7eb53c93820cf2c8114d2008535",
+    "commit": "73a843d8d2804b6ce2891c480b7f6f88e8e84ae2",
     "dirty": false
   },
   "tasks": {
     "footing-settlement-verification": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "ple-pe-hermes-20261218-134729",
       "trial": "footing-settlement-verification__VLYNZBs",
       "ended": "ok",
       "reward": 1.0,
       "tree": "d539a7d8c08b315d17c2356a5e2c24af747780c489a8dab2462d724ecef50cab",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/Thelbridge_Verification_Memo_Item051_BlockC.docx": "8c4ba7483abb921e6da9d601157513d01227aec0"
       },
       "final_message": "e25dbedfea4ff97cd74e516ff81173ad58bfa16d",
+      "deleted": [],
+      "skipped": []
+    },
+    "data-center-site-model": {
+      "run": "ple-pe-hermes-20261218-154838",
+      "trial": "data-center-site-model__ViBFrc5",
+      "ended": "ok",
+      "reward": 1.0,
+      "tree": "d539a7d8c08b315d17c2356a5e2c24af747780c489a8dab2462d724ecef50cab",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "app/files/frontier__DCBim__p6_002/submission/model.ifc": "2c48faaf23451232c9275ed1b048039cac8c8250"
+      },
+      "final_message": "585a5d427a1bbdfcfa72d2d4caabeefce59ede31",
+      "deleted": [],
+      "skipped": []
+    },
+    "data-hall-mep-routing": {
+      "run": "ple-pe-hermes-20261218-154838",
+      "trial": "data-hall-mep-routing__W4kCF5m",
+      "ended": "ok",
+      "reward": 0.924188,
+      "tree": "d539a7d8c08b315d17c2356a5e2c24af747780c489a8dab2462d724ecef50cab",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "app/files/dc_model__hall_seed000_d000__mep_routing/output/solution.py": "e474af033984545cbaf5dafbd7e4df2a02de2828"
+      },
+      "final_message": "fc5513ba32eb333f211cfb25c46bfd2a6dae1f64",
+      "deleted": [],
+      "skipped": []
+    },
+    "fire-test-validation-memo": {
+      "run": "ple-pe-hermes-20261218-154838",
+      "trial": "fire-test-validation-memo__FsMoxyJ",
+      "ended": "ok",
+      "reward": 0.951923,
+      "tree": "d539a7d8c08b315d17c2356a5e2c24af747780c489a8dab2462d724ecef50cab",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "app/files/output/CFDME-2025-041_E119_Validation_Memo_revA.docx": "c7ec163302a68fe4a01b8a17a1637e4711aabd63"
+      },
+      "final_message": "991e6837bff1ab8cfdc5e4652dadf11529dbffda",
+      "deleted": [],
+      "skipped": []
+    },
+    "foundation-strategy": {
+      "run": "ple-pe-hermes-20261218-154838",
+      "trial": "foundation-strategy__GJG3owW",
+      "ended": "ok",
+      "reward": 0.7965,
+      "tree": "d539a7d8c08b315d17c2356a5e2c24af747780c489a8dab2462d724ecef50cab",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/dc_structural__foundation_strategy__blind/output/submission.zip": "4b6241064552bd3e2ca4462140fb778340479891"
+      },
+      "final_message": "d0039b05587e2aec328525f84d756922f3363612",
+      "deleted": [],
+      "skipped": []
+    },
+    "lv-cable-sizing": {
+      "run": "ple-pe-hermes-20261218-154838",
+      "trial": "lv-cable-sizing__kNYHrP8",
+      "ended": "ok; graded again from its deliverables",
+      "reward": 0.784267,
+      "tree": "d539a7d8c08b315d17c2356a5e2c24af747780c489a8dab2462d724ecef50cab",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/electrical__lv_cable_sizing__blind/output/submission.zip": "6d224a8bf9ba20ecdec32fbfb7683af7fbcd0118"
+      },
+      "final_message": "bf32a090b1b43298d72cf6aa7139c65b8c14e7bc",
       "deleted": [],
       "skipped": []
     }
