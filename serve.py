@@ -411,40 +411,59 @@ async def run_hermes_phase(
     )
 
     # Enforce per-phase cap cleanly without shortening the session's own clock.
+    # Retry once after brief backoff if Hermes exits immediately with 0 tokens
+    # and 0 activity (e.g. transient model-proxy drop).
     stop_before = STOP_BEFORE_SEC
     exit_code = -1
-    try:
-      if left is not None and effective_cap is not None:
-        # taskbridge.run_process uses time_share(left, stop_before) which caps
-        # reserve at left * 0.25, so wrap with asyncio.wait_for for tight phase caps.
-        coro = taskbridge.run_process(
-            argv,
-            session,
-            env=env,
-            cwd=str(home),
-            on_line=events.on_line,
-            stop_before_sec=stop_before,
-            log_prefix=f"hermes[{phase_name}]: ",
+    out_tokens = 0
+    for attempt in range(2):
+      if attempt > 0:
+        await session.log(
+            f"ple-pe: retrying phase={phase_name} after zero-output failure"
         )
-        try:
-          done = await asyncio.wait_for(coro, timeout=effective_cap + 15)
+        await asyncio.sleep(15)
+        events = Events(session, update_final=update_final)
+      try:
+        if left is not None and effective_cap is not None:
+          coro = taskbridge.run_process(
+              argv,
+              session,
+              env=env,
+              cwd=str(home),
+              on_line=events.on_line,
+              stop_before_sec=stop_before,
+              log_prefix=f"hermes[{phase_name}]: ",
+          )
+          try:
+            done = await asyncio.wait_for(coro, timeout=effective_cap + 15)
+            exit_code = done.code
+          except asyncio.TimeoutError:
+            await session.log(f"ple-pe: phase={phase_name} reached phase cap")
+            exit_code = -1
+        else:
+          done = await taskbridge.run_process(
+              argv,
+              session,
+              env=env,
+              cwd=str(home),
+              on_line=events.on_line,
+              stop_before_sec=stop_before,
+              log_prefix=f"hermes[{phase_name}]: ",
+          )
           exit_code = done.code
-        except asyncio.TimeoutError:
-          await session.log(f"ple-pe: phase={phase_name} reached phase cap")
-          exit_code = -1
-      else:
-        done = await taskbridge.run_process(
-            argv,
-            session,
-            env=env,
-            cwd=str(home),
-            on_line=events.on_line,
-            stop_before_sec=stop_before,
-            log_prefix=f"hermes[{phase_name}]: ",
-        )
-        exit_code = done.code
-    finally:
-      _, out_tokens = await _flush_usage(session, events, vision_log)
+      finally:
+        _, phase_out = await _flush_usage(session, events, vision_log)
+        out_tokens += phase_out
+      if (
+          exit_code == 0
+          or out_tokens > 0
+          or events.activity_count > 0
+          or bool(events.answer)
+      ):
+        break
+      rem = session.time_left()
+      if rem is not None and rem < 300:
+        break
     await session.log(
         f"ple-pe: finished phase={phase_name} exit={exit_code}"
         f" out_tokens={out_tokens} answer_chars={len(events.answer)}"

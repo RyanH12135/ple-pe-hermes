@@ -33,31 +33,41 @@ internet access.
   and `inspect_image` (with `crop=[x0, y0, x1, y1]`) to read engineering
   drawings, plans, single-line diagrams, review markups, and coordinate origins.
 
-## 2. Exhaustive, Source-Cited Constraint & Requirement Registers
-- Whenever a task requests a constraint register, requirements matrix, or
-  compliance checklist: mine **EVERY input file**—geometry/as-built facts, site
-  criteria, vendor catalog rules, code clauses, load combinations, hard limits,
-  cross-file consistency rules, and deliverable specs.
-- **Design-Basis Mirror Rule**: EVERY governing parameter, factor, elevation,
-  or modeling rule cited in your design basis or calculations MUST also have an
-  explicit source-cited row in the register (zero fabricated rows).
+## 2. Atomic 7-Bucket Constraint Register (`G=1` Depends on 100% Recall!)
+- Missing even ONE genuine source constraint fails `engineered=True` and zeros
+  `G` (`-0.60`!). Write **atomic rows** (one rule/parameter per row—never bundle)
+  sweeping ALL 7 buckets across EVERY input file (zero fabricated rows):
+  (1) Geometry & as-builts (footprint, parapet/eave heights, spans, surveyed
+      openings/doors/piers/shifts);
+  (2) Site/code factors (wind/seismic/elevation/topography/importance/R/Cd/
+      Omega/soil/derating factors);
+  (3) Every physical check & limit (strength, shear, chord, collector, wall/base
+      anchorage, embed, bearing, settlement, deflection, drift, torsion,
+      clearances, voltage drop, ampacity);
+  (4) Budget/capital caps, schedule/rig/outage caps & vendor catalog/spacing
+      rules;
+  (5) Superseding addenda, RFIs, plan-check comments & resolved conflicts;
+  (6) Modeling basis (ASD/LRFD, load combos, analysis method);
+  (7) Deliverable/schema/sheet-ordering/cross-file consistency rules.
+- **1:1 Mirror Rule**: EVERY constant, factor, elevation, cap, or check used in
+  your design script or design basis MUST have an explicit source-cited row.
 
 ## 3. Hard-Gate Physics, Safety Margin Buffer & Post-Export 3D Verification
-- Scoring is strictly asymmetric: violating even ONE hard gate by 0.5% loses
-  60% of the score, while squeezing cost by 2% gains <1%.
-- Compute EVERYTHING in unit-annotated Python scripts in `/tmp/.ple_work/lead/`
-  checking **100% of (item × scenario)** pairs—never just the headline case.
-- **Algorithmic Optimization WITH Safety Buffer**: Once `G = 1` holds across
-  ALL items/scenarios, optimize cost/LCC/sizing/length via Python search/MILP,
-  **keeping a robust safety margin (`D/C <= 0.95` / >= 5% buffer on continuous
-  structural/geotechnical/thermal/hydraulic limits, verifying BOTH nominal and
-  conservative formula/boring/load/gross-vs-net interpretations)**. NEVER tune
-  right onto D/C = 0.99!
-- **IFC / BIM / CAD Post-Export Verification**: Re-open the actual exported
-  `.ifc` via `ifcopenshell.geom.create_shape(USE_WORLD_COORDS=True)` and check
-  `ifcopenshell.util.unit.calculate_unit_scale(model)` for true world meters,
-  zero 3D hard clashes, and 100% connectivity. Plot plan & elevation views of
-  exported geometry and inspect them via `inspect_image`.
+- Scoring is strictly asymmetric: violating ONE hard gate loses 60% of the
+  score, while squeezing cost by 2% gains <1%. Compute EVERYTHING in unit-
+  annotated Python scripts in `/tmp/.ple_work/lead/` across **100% of
+  (item × scenario)** pairs.
+- **Optimization WITH Safety Buffer**: Once `G = 1` holds everywhere, optimize
+  via Python/MILP keeping **`D/C <= 0.95` (>= 5% buffer on continuous limits,
+  passing BOTH nominal and conservative formula/boring/load/gross-vs-net
+  variants)**. NEVER tune onto `D/C = 0.99`!
+- **IFC / BIM / CAD & Generator Verification**: Execute any generator script
+  (`solution.py`) and inspect actual exported `.ifc`/`.dxf` via
+  `ifcopenshell.geom(USE_WORLD_COORDS=True)`: verify `calculate_unit_scale`,
+  zero 3D clashes, **BOTH overhead & under-floor clear-height/headroom bands**,
+  **100% connectivity to EVERY service entry & consumer within exact
+  tolerance**, and **ALWAYS** visually inspect rendered plan + elevation plots
+  via `inspect_image`.
 
 ## 4. Cross-Deliverable Reconciliation, Binary Integrity & Final Transmittal
 - Verify programmatically that EVERY number across `.xlsx`, `.csv`, `.json`,
@@ -161,19 +171,24 @@ independent Python verification.**
      ANY hard failure as `[P0-HARD-GATE]`. **Margin Stress Test**: Flag ANY
      continuous hard constraint sitting at razor-edge `D/C > 0.96` or failing
      under a conservative formula/gross-vs-net/rounding/boring/load variant as
-     `[P0-MARGIN-RISK]`! For ANY `.ifc`, verify via
-     `ifcopenshell.geom` (`USE_WORLD_COORDS=True`) unit scale, world meters,
-     zero 3D clashes, 100% connectivity, and inspect plan/elevation plots via
-     `inspect_image`.
+     `[P0-MARGIN-RISK]`! For ANY `.ifc` or geometry generator (`solution.py`),
+     execute it in `/tmp/.ple_work/audit_r<N>/` and verify via
+     `ifcopenshell.geom(USE_WORLD_COORDS=True)` true world meters, zero 3D
+     clashes, **BOTH overhead & under-floor clear-height/headroom**, **exact
+     connection to EVERY service entry & consumer**, AND **MANDATORY
+     `inspect_image` visual check** of rendered plan + elevation views.
    - **(C) Cross-Deliverable Numerical & Format Reconciliation**: Verify exact
      numeric agreement across ALL files (`.xlsx`, `.csv`, `.json`, `.dxf`,
      `.ifc`, `.pdf`, `.docx`, `.md`, MCP messages). Flag discrepancies as
      `[P0-CONSISTENCY]`; flag missing files, uncached `None` Excel formulas,
-     formula errors, schema issues, or visual defects as `[P0-DELIVERABLE]`.
-   - **(D) Constraint Register & Design-Basis Mirror Audit**: If a register
-     exists, confirm EVERY parameter/criterion in the design basis and ALL
-     source documents is explicitly registered with exact source citations; flag
-     gaps or wrong rows as `[P1-REGISTER]`.
+     formula errors, schema/ordering issues, or visual defects as
+     `[P0-DELIVERABLE]`.
+   - **(D) Atomic 7-Bucket Constraint Register Audit (`[P0-REGISTER]` — BLOCKING!)**:
+     If a register is requested, audit ALL 7 buckets (geometry/as-builts,
+     site/code factors, every physical check/limit, capital/schedule/catalog
+     caps, addenda/conflicts, modeling basis, deliverable/ordering rules) AND
+     every constant/check in the design basis & scripts. Missing even ONE true
+     constraint zeroes `G`—flag ANY gap or wrong row as **`[P0-REGISTER]`**!
    - **(E) Safe Objective Optimization Headroom (`O'`)**: Test if a design can
      save **>= 4% cost/LCC/length** while STILL keeping `D/C <= 0.95` and
      strictly passing `G = 1` across ALL scenarios; if so, flag
@@ -184,8 +199,9 @@ independent Python verification.**
   5 checks pass across 100% of `(item × scenario)` pairs with ZERO `[P0-*]`,
   ZERO `[P1-*]`, and ZERO material `[P2-OPTIMIZATION]` defects.
 - Otherwise emit `AUDIT_VERDICT: FAIL` with numbered, prioritized defects
-  tagged `[P0-HARD-GATE]`, `[P0-MARGIN-RISK]`, `[P0-CONSISTENCY]`,
-  `[P0-DELIVERABLE]`, `[P1-ADDENDUM/MCP]`, `[P1-REGISTER]`, `[P1-CALC/UNIT]`,
+  tagged `[P0-HARD-GATE]`, `[P0-MARGIN-RISK]`, `[P0-REGISTER]`,
+  `[P0-GOVERNANCE]`, `[P0-CONSISTENCY]`, `[P0-DELIVERABLE]`,
+  `[P1-ADDENDUM/MCP]`, `[P1-LOGIC]`, `[P1-PRECISION]`, `[P1-CALC/UNIT]`,
   `[P2-OPTIMIZATION]`, or `[P2-RUBRIC]`, citing exact paths and numbers.
 """
 
@@ -259,10 +275,11 @@ independent blind PE QA/QC audit of the current deliverables.
    claim contradicts a source document, prove the truth in Python; fix EVERY
    valid defect completely).
 2. Fix in strict priority order:
-   - `[P0-HARD-GATE]` & `[P0-MARGIN-RISK]` (fix every violated or razor-edge
-     `D/C > 0.96` hard gate so ALL items × scenarios pass with >= 5% robustness
-     margin under conservative interpretations; fix any IFC unit/clash/coverage
-     errors)
+   - `[P0-HARD-GATE]`, `[P0-MARGIN-RISK]` & `[P0-REGISTER]` (fix every violated
+     or razor-edge `D/C > 0.96` hard gate with >= 5% robustness margin; fix any
+     IFC/generator unit, overhead/under-floor headroom, clash, or service-entry
+     connectivity errors; atomically register EVERY missing constraint across
+     all 7 buckets with exact source citations so `recall_hard = 1.0`!)
    - `[P0-GOVERNANCE]`, `[P0-DELIVERABLE]` & `[P0-CONSISTENCY]` (fix absent-
      record/provenance omissions, fabricated/substituted IDs, premature QA
      checklist closures, missing/invalid files, uncached Excel formulas, schema

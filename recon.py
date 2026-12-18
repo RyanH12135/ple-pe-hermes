@@ -346,6 +346,16 @@ for path, size in created + modified:
         extra_inspections[path] = scan_ifc_file(path)
     elif low.endswith(".dxf") and 0 < size <= 25_000_000:
         extra_inspections[path] = scan_dxf_bytes(open(path, "rb").read())
+    elif low.endswith(".py") and 0 < size <= 5_000_000:
+        try:
+            n_lines = len(open(path, "r", encoding="utf-8", errors="replace").splitlines())
+            extra_inspections[path] = {
+                "type": "python_deliverable",
+                "lines": n_lines,
+                "note": "execute in /tmp/.ple_work/audit_r<N>/ and verify generated IFC/DXF/output geometry + visual plots",
+            }
+        except Exception as exc:
+            extra_inspections[path] = {"error": f"{type(exc).__name__}: {exc}"}
 
 print(json.dumps({
     "created": created[:120],
