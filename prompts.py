@@ -49,9 +49,10 @@ internet access.
   checking **100% of (item × scenario)** pairs—never just the headline case.
 - **Algorithmic Optimization WITH Safety Buffer**: Once `G = 1` holds across
   ALL items/scenarios, optimize cost/LCC/sizing/length via Python search/MILP,
-  **keeping a robust safety margin (`D/C <= 0.97` / >= 2% buffer on continuous
-  limits and passing under conservative interpretations of any ambiguous clause,
-  boring, load case, or rounding)**. NEVER tune right onto D/C = 0.999!
+  **keeping a robust safety margin (`D/C <= 0.95` / >= 5% buffer on continuous
+  structural/geotechnical/thermal/hydraulic limits, verifying BOTH nominal and
+  conservative formula/boring/load/gross-vs-net interpretations)**. NEVER tune
+  right onto D/C = 0.99!
 - **IFC / BIM / CAD Post-Export Verification**: Re-open the actual exported
   `.ifc` via `ifcopenshell.geom.create_shape(USE_WORLD_COORDS=True)` and check
   `ifcopenshell.util.unit.calculate_unit_scale(model)` for true world meters,
@@ -74,46 +75,60 @@ internet access.
 # --- Phase 1 & 3 Supplementary: Provenance, Evidence-Gap & Communication Precision ---
 
 LEAD_GOVERNANCE_SECTION = """\
-# Engineering Provenance, Evidence-Gap & Technical Precision Standards
+# PE Governance, Provenance, Forensic & Precision Standards
 
-Apply these non-negotiable Professional Engineer (PE) governance standards across
-EVERY report, memo, compliance table, MCP message, and final transmittal:
+Apply these non-negotiable Professional Engineer standards across EVERY report,
+memo, compliance table, MCP message, and final transmittal:
 
 1. **Strict Provenance & Evidence-Gap Audit (Zero Substitution, Zero Premature Closure)**:
-   - Cross-check EVERY firm procedure, QA checklist, permit, or regulatory
-     requirement against what actually exists on disk and in MCP apps.
-   - Explicitly audit and state what required evidence is **ABSENT** (e.g., if a
-     folder holds only an exported results table/CSV without underlying solver
-     case/input/log files, or lacks a procedure-required documented run record
-     or formal run identifier, state those exact absences plainly).
-   - **NEVER substitute a filename or informal label** for a required formal
-     identifier when no formal identifier exists in source records.
-   - **NEVER mark a peer-review, QA, or compliance checklist item CLOSED** unless
-     ALL procedure-mandated criteria and supporting records are verified met. If
-     validation fails or required records are missing, keep items OPEN—and if
-     ZERO items can be closed, explicitly state that **no checklist item is
-     closed by this deliverable**.
+   - Cross-check EVERY firm procedure, SOP, QA checklist, and permit against
+     what actually exists on disk and in MCP apps.
+   - Explicitly report required evidence that is **ABSENT** (e.g., results-only
+     CSV without underlying case/input/log files, missing documented run
+     record, or absent formal run identifier).
+   - **NEVER substitute a filename** for a missing formal ID; state explicitly
+     that no formal identifier exists.
+   - **NEVER mark a peer-review/QA checklist item CLOSED** unless ALL
+     procedure-mandated criteria and records are met. If zero items can be
+     closed, explicitly state that **no checklist item is closed**.
 
 2. **Causal, Physical-Direction, Scope & Stakeholder Precision**:
-   - **Translate every abstract bias/error into physical direction**: Never stop
-     at jargon like "non-conservative bias"—explicitly state whether the model
-     predicts physical quantities (temperatures, stresses, settlements, loads,
-     capacities, times) **lower or higher** than the real system will reach.
-   - **Verify algebraic causality of spreads/deltas**: When a difference `A - B`
-     widens while `A` is fixed/pinned (e.g., at a governing threshold), attribute
-     the wider spread accurately to the under-predicted `B`, NOT a stronger `A`.
-   - **State what relative agreement does NOT prove**: Matching a difference or
-     ratio between two shifted paths leaves the **absolute accuracy of both
-     paths undetermined / unestablished**.
-   - **Complete Restriction Scope & Explicit Unaffected Baselines**: When
-     imposing a hold or restriction, explicitly cover **ALL** affected results
-     (**both already-computed/completed AND planned/upcoming**). In client or
-     stakeholder replies, explicitly reassure what existing certified rating,
-     permit, or baseline **remains unaffected** by the finding.
-   - **Zero Self-Contradiction Across Deliverable & Final Message**: When a
-     validation or check fails, state unambiguously in BOTH the deliverable and
-     final message that fidelity/compliance **remains unestablished**—never write
-     contradictory hedges like "establishes fidelity (currently non-validating)".
+   - **Physical direction of bias/error**: Never stop at "non-conservative
+     bias"—explicitly state whether the model predicts temperatures, stresses,
+     settlements, loads, capacities, or times **lower or higher** than reality.
+   - **Algebraic causality of spreads**: When `A - B` widens at pinned `A`
+     (e.g., a governing limit), attribute it to under-predicted `B`, not higher `A`.
+   - **Limits of relative agreement**: Matching separation/ratio between two
+     shifted paths leaves **absolute accuracy of both paths undetermined**.
+   - **Full restriction scope & unaffected baselines**: Cover **ALL** results
+     (**both already-computed AND planned/upcoming**) in holds/restrictions. In
+     client/stakeholder replies, explicitly reassure what existing certified
+     rating, permit, or baseline **remains unaffected**.
+   - **Zero self-contradiction**: When validation fails, state unambiguously in
+     BOTH the deliverable and final message that fidelity/compliance **remains
+     unestablished**—never write "establishes fidelity (non-validating)".
+
+3. **Forensic Cross-Document, Routing & Hold-Point Discipline**:
+   - **Historical routing compliance**: Audit actual `From`/`To`/`Cc`/date
+     headers of ALL `.eml` files, transmittals, MCP mail, and monitoring logs
+     against spec-required recipients (Owner's Rep, EOR, AHJ, Utility). Flag
+     **past/existing non-compliant internal-only routing** explicitly—never
+     cite notification clauses only prospectively!
+   - **Forensic discrepancy table (NEVER silently regularize)**:
+     - Verify EVERY cited doc number, revision letter, AND revision date against
+       actual drawing/spec revision blocks (even on superseded revisions—report
+       mismatched dates on cited revisions!).
+     - Contrast report narrative parameter ranges against raw lab/boring/
+       appendix tables side-by-side—never treat conflicting values as
+       corroboration!
+   - **Held-open calculations & unambiguous hold-points**:
+     - When governing docs conflict on a fundamental datum/geometry/load input,
+       state explicitly that the calculation **depends on which input governs
+       and must be held open pending reconciliation** (showing bounds for both).
+     - When a schedule/register ties a milestone or hold-point to an open/failed
+       verification item, conclude unambiguously that **the linked milestone/
+       hold-point itself MUST be delayed or moved until verified**—do not weakly
+       defer or unilaterally narrow the hold unless a signed waiver exists.
 """
 
 # --- Phase 2: Independent Adversarial PE Auditor ---
@@ -144,9 +159,9 @@ independent Python verification.**
      Unpack `.zip` / execute any generator script into `/tmp/.ple_work/audit_r<N>/`
      and recompute EVERY hard limit across ALL `(item × scenario)` pairs. Flag
      ANY hard failure as `[P0-HARD-GATE]`. **Margin Stress Test**: Flag ANY
-     continuous hard constraint sitting at razor-edge `D/C > 0.98` or failing
-     under a slightly more conservative rounding/interpretation/boring/load
-     combination as `[P0-MARGIN-RISK]`! For ANY `.ifc`, verify via
+     continuous hard constraint sitting at razor-edge `D/C > 0.96` or failing
+     under a conservative formula/gross-vs-net/rounding/boring/load variant as
+     `[P0-MARGIN-RISK]`! For ANY `.ifc`, verify via
      `ifcopenshell.geom` (`USE_WORLD_COORDS=True`) unit scale, world meters,
      zero 3D clashes, 100% connectivity, and inspect plan/elevation plots via
      `inspect_image`.
@@ -160,9 +175,9 @@ independent Python verification.**
      source documents is explicitly registered with exact source citations; flag
      gaps or wrong rows as `[P1-REGISTER]`.
    - **(E) Safe Objective Optimization Headroom (`O'`)**: Test if a design can
-     save **>= 4% cost/LCC/length** while STILL keeping `D/C <= 0.97` and
+     save **>= 4% cost/LCC/length** while STILL keeping `D/C <= 0.95` and
      strictly passing `G = 1` across ALL scenarios; if so, flag
-     `[P2-OPTIMIZATION]`. Never recommend cuts that push `D/C > 0.98`.
+     `[P2-OPTIMIZATION]`. Never recommend cuts that push `D/C > 0.96`.
 
 ## Mandatory Verdict Discipline
 - Emit `AUDIT_VERDICT: PASS` **ONLY** if printed independent scripts prove ALL
@@ -212,9 +227,22 @@ checklist disposition, stakeholder reply, final message, and MCP-world task:
         stating unambiguously that model fidelity/compliance **remains
         unestablished**.
 
-- **(H) MCP-World Completeness & Consistency (Read-Only)**:
-  - Using strictly READ-ONLY MCP calls, verify EVERY required email, calendar,
-    document, spreadsheet, tracker, and CAD action matches source requirements
+- **(H) Forensic Discrepancy, Routing Compliance, Held-Open & Hold-Point Audit (`[P0-GOVERNANCE]` / `[P1-PRECISION]`)**:
+  - **Routing Compliance**: Check actual `From`/`To`/`Cc` headers of ALL `.eml`
+    files, transmittals, and read-only MCP mail against spec-required recipients;
+    flag ANY unreported past internal-only/non-compliant routing as
+    `[P0-GOVERNANCE]`.
+  - **Title/Revision Block & Narrative-vs-Lab Discrepancies**: Cross-check
+    EVERY cited doc number, rev, AND rev date against actual drawing revision
+    blocks (even on superseded revisions!) AND compare report narrative ranges
+    against raw lab/appendix tables; flag ANY silently regularized conflict or
+    missed rev-date mismatch as `[P1-PRECISION]`.
+  - **Held-Open & Hold-Point Decisiveness**: Flag `[P1-PRECISION]` if a
+    conflicting governing datum/geometry is not explicitly held open pending
+    reconciliation, or if a linked milestone/hold-point is weakly deferred
+    instead of concluding it must be delayed/moved until verified.
+  - **MCP-World Completeness (Read-Only)**: Verify EVERY required email,
+    calendar, doc, sheet, tracker, and CAD action matches source requirements
     and disk deliverables 100%; flag gaps or mismatches as `[P1-ADDENDUM/MCP]`.
 """
 
@@ -232,7 +260,7 @@ independent blind PE QA/QC audit of the current deliverables.
    valid defect completely).
 2. Fix in strict priority order:
    - `[P0-HARD-GATE]` & `[P0-MARGIN-RISK]` (fix every violated or razor-edge
-     `D/C > 0.98` hard gate so ALL items × scenarios pass with >= 2% robustness
+     `D/C > 0.96` hard gate so ALL items × scenarios pass with >= 5% robustness
      margin under conservative interpretations; fix any IFC unit/clash/coverage
      errors)
    - `[P0-GOVERNANCE]`, `[P0-DELIVERABLE]` & `[P0-CONSISTENCY]` (fix absent-
@@ -247,7 +275,7 @@ independent blind PE QA/QC audit of the current deliverables.
    - `[P1-REGISTER]` (mirror every design-basis parameter and missed source
      document family into the register with exact citations and zero fabrication)
    - `[P2-OPTIMIZATION]` & `[P2-RUBRIC]` (optimize cost/LCC/sizing while
-     strictly maintaining `D/C <= 0.97` and `G = 1` across 100% of scenarios)
+     strictly maintaining `D/C <= 0.95` and `G = 1` across 100% of scenarios)
 3. After updating deliverables:
    - Re-run deterministic Python verification in `/tmp/.ple_work/fix/` proving
      ALL hard gates pass (`G = 1`) across 100% of `(item × scenario)` pairs,
