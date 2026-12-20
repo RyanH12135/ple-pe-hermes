@@ -1,0 +1,75 @@
+ENGINEERING TRANSMITTAL — LES RESOLUTION BASIS REVIEW NOTE (PEER-REVIEW CHECKLIST ITEM 4)
+
+Deliverable: /filesystem/CFDME-2025-041_resolution_note_revA.docx (4 pages, visually verified at 180 DPI via inspect_document_pages, zero defects)
+Project / SOW: CFDME-2025-041 (Ocotillo WUI Wildfire, Phase 1) / SOW-01 (signed 10/08/2025)
+Reviewed Deliverable: /filesystem/Projects/CFDME-2025-041_Ocotillo_WUI/Reports/CFDME-2025-041_Phase1_report_revB.docx (10/09/2025)
+Governing Standards: QA Verification Standard rev 3 (CFDME-QA-VS-MR, eff. 07/01/2025); Modeling Standards — Fire & Buoyant Flows rev 4 (eff. 08/15/2025); Units and Conversions SOP rev 2 (eff. 04/01/2025); Validation QA Procedure rev 2 (eff. 05/01/2025)
+Basis Audited: Existing file-server artifacts only (no new runs executed; MCP mail/calendar empty — no MCP actions required)
+Disposition: ITEM 4 CANNOT CLOSE — REMAINS OPEN (0 checklist items closed)
+
+1. PLUME RESOLUTION INDEX (D*/dx), CELL SIZE, LENGTH SCALE, AND [5, 10] BAND VERDICT
+   Result the report rests on:
+   Phase 1 Report rev B (§§5.4, 6.1–6.3, Appendix C) rests on the fine grid of the fluid-only three-grid LES verification study in Case/verification/three_grid_study_outputs.txt (/projects/CFDME-2025-041/case_fine, 11,196,000 cells, domain (-60 m, -60 m, 0 m) to (60 m, 60 m, 60 m), T_peak = 1,461 K, U_z,peak = 12.4 m/s, puffing period = 1.15 s, Pope resolved-TKE = 84%). This is separate from the 11,214,862-cell production multi-region CHT mesh (Case/logs/log.snappyHexMesh_20251009.txt, domain top z = 40 m), on which zero transient LES runs have been executed (the only solve log on it, log.solve_20251009_attempt3.txt, SLURM Job 41304, was a stalled steady k-epsilon RAS bring-up run).
+
+   Plume length scale (D*):
+   Per QA Verification Standard rev 3 §2, D* = [Q_dot / (rho_inf · c_p · T_inf · sqrt(g))]^(2/5).
+   At Q_dot = 30.1 MW (30,100 kW across the 3.0 m front segment; exact Byram I = 18,600 kJ/kg × 0.6 kg/m² × 0.9 m/s = 10,044 kW/m rounded to 10,040 kW/m -> 30.12 MW rounded to 30.1 MW) and standard sea-level air (rho_inf = 1.204 kg/m³, c_p = 1,005 J/(kg·K), T_inf = 293.15 K [20.0 °C], g = 9.81 m/s²):
+   - Exact dimensional intermediate: Q_dot / (rho_inf · c_p · T_inf · sqrt(g)) = 27.0925 m^(5/2)
+   - Exact standard sea-level D* = 3.742 m (3.74 m), NOT the 3.76 m printed in the scoping memo (§5.1) and rev B Appendix C (+0.02 m / +0.47% arithmetic slip: (27.08 m^(5/2))^(2/5) = 3.742 m, whereas (3.76 m)^(5/2) = 27.41 m^(5/2); unrounded Q_dot = 30.132 MW gives 3.744 m).
+   - Avra Valley site-representative D* (~750 m elevation, ISA P_inf = 92.634 kPa, T_inf = 35–42 °C, RH = 10–25%, consistent dry-air c_p,d = 1,005 J/(kg·K), water-vapor c_p,v = 1,865 J/(kg·K)) = 3.874–3.877 m moist air (midpoint 3.876 m) and 3.879 m dry ISA (temperature-dependent c_p,d(T) shifts moist D* by <= 0.002 m to 3.872–3.876 m and leaves D*/dx = 31.0 unchanged).
+
+   Actual fire-region cell size (dx):
+   Per QA Verification Standard rev 3 §§2 and 5.1, dx is the representative fire-region cell edge length across the buoyancy-dominated region. Rev B Appendix C and three_grid_study_outputs.txt wrongly used the unrefined background cell size dx_bg = 0.500 m. Both three_grid_study_outputs.txt (lines 9–10) and rev B §6.2 state that fireRefinementZone (cylinder over the 3.0 m segment) carries two additional snappyHexMesh levels above background on every grid, dividing dx_bg by 2² = 4:
+   - Fine study grid (reporting grid): dx_fire = 0.500 m / 4 = 0.125 m (125 mm), directly confirmed by checkMesh Min volume = 0.001936 m³ (V_min^(1/3) = 0.1246 m) and Minimum face area = 0.01547 m² (A_min^(1/2) = 0.1244 m) across 1,256,640 fireRefinementZone cells (volume ~2,454 m³).
+   - Medium study grid: dx_bg = 0.700 m -> dx_fire = 0.175 m (checkMesh V_min^(1/3) = 0.1741 m).
+   - Coarse study grid: dx_bg = 1.000 m -> dx_fire = 0.250 m (checkMesh V_min^(1/3) = 0.2488 m).
+   - Production multi-region mesh (log.snappyHexMesh_20251009.txt): summary table line 979 labels L3 (dx = 0.50 m) as "(fine grid target, plume core)", contradicting executed commands enforcing L4 (dx = 0.250 m) inside refinementBox_plume (line 56) and L5 (dx = 0.125 m) within 3.00 m of plumeSource (line 93).
+
+   Band check ([5, 10] per QA Verification Standard rev 3 §5.1): NOT MET.
+   - Fine reporting grid (dx_fire = 0.125 m): D*/dx = 29.9 (exact std 3.742 m), 30.1 (report 3.76 m), 31.0 (site 3.876 m) -> FAIL (> 10).
+   - Medium grid (dx_fire = 0.175 m): D*/dx = 21.4 (std) / 21.5 (rpt) / 22.1 (site) -> FAIL (> 10).
+   - Coarse grid (dx_fire = 0.250 m): D*/dx = 15.0 (std) / 15.0 (rpt) / 15.5 (site) -> FAIL (> 10).
+   - Production mesh L5 (0.125 m): D*/dx = 29.9 / 30.1 / 31.0 -> FAIL (> 10); L4 (0.250 m): 15.0 / 15.0 / 15.5 -> FAIL (> 10).
+   - Physical direction: This is over-resolution (~3x finer than the upper limit of 10; finer than the 0.374 m–0.748 m standard / 0.388 m–0.775 m site dx window required for [5, 10]), NOT under-resolution (< 5). It causes compute/cloud-burst waste (11.2M cells / 5 h 45 min burst runtime), not a fidelity deficit.
+
+2. RESOLUTION ACCEPTANCE BASIS AND DECISIONS REQUIRED FROM MARGUERITE FALK, PE
+   Acceptance basis:
+   QA Verification Standard rev 3 §5 accepts either §5.1 (D*/dx in [5, 10]) or §5.2 (Pope resolved-TKE k_res / (k_res + k_sgs) >= 0.80, i.e., >= 80%). Because §5.1 fails on actual fire-region cells, three_grid_study_outputs.txt's claim "PASS on both criteria" is incorrect. Acceptance rests solely on §5.2 (reported 84% >= 80%, +4 percentage-point margin on case_fine). However, because case_fine's averaging window and provenance are unverified on file-server records, neither criterion is currently substantiated — triggering §5's prohibition against substituting engineering judgement and requiring Reviewing Engineer escalation before release.
+
+   Three rulings required from Marguerite Falk, PE (AZ PE #42798):
+   - D1 (Single-criterion vs. dual-criterion default): Under §5, meeting both criteria is the default expectation for AHJ or life-safety end use. Decide whether Ocotillo Phase 1's commercial WUI positioning (SOW §1; ASTM E119 rating certified separately by Ironwood) permits single-criterion §5.2 acceptance or invokes the dual-criterion default.
+   - D2 (Discretionary fine-side D*/dx > 10 & Sprint 2 plume sizing): D*/dx > 10 on case_fine and production L4/L5 (0.25 m / 0.125 m) is a discretionary meshing choice, NOT a physical constraint (distinct from mandatory L6/L7 wall-leaf and tie-interface refinement under Modeling Standard rev 4 §6). Failing §5.1 alone does not block §5.2 acceptance if Pope >= 80% is proven, but requires Marguerite's ruling if D1 enforces both criteria, plus direction on whether Sprint 2 coarsens the plume zone to dx = 0.39 m–0.50 m (D*/dx = 7.8–9.9 at site D* = 3.876 m) to restore [5, 10] and cut cloud-burst cost.
+   - D3 (Fluid-only single-probe Pope vs. production CHT LES): Even after missing case_fine provenance is archived, rule whether one centreline probe on the fluid-only mesh (11,196,000 cells, z_top = 60 m) can conditionally close Item 4 for rev C, or whether Item 4 waits for Sprint 2 multi-probe Pope checks on the 11,214,862-cell production CHT mesh (log.snappyHexMesh_20251009.txt lines 1106–1107 explicitly defer Pope confirmation post-solve).
+
+   Non-waivable reporting defects in rev B (QA Verification Standard rev 3 §§3, 6):
+   (1) Section ordering violates §3: "6. Verification" appears AFTER "5. Results" rather than ahead of both Results and Validation;
+   (2) All LES metrics (Q_dot, D*, fire-region dx, total cell count per §3(b), D*/dx, and Pope fraction with probe location and averaging window) are buried in Appendix C instead of the Verification body;
+   (3) The three-grid table is presented in the body as LES verification evidence rather than relocated to an appendix labelled as an informational sensitivity study (no GCI);
+   (4) Verification omits the LES SGS closure required by §3(a) (Dynamic Smagorinsky or WALE per Modeling Standard rev 4 §5);
+   (5) Verification omits the §3(d) single-sentence acceptance statement.
+
+3. PROBE-REGION CONSISTENCY (WAS 84% POPE TAKEN INSIDE THE REGION D*/dx DESCRIBES?)
+   - Relative to the report's claimed D*/dx = 7.5 (dx_bg = 0.50 m): NO — direct spatial/cell-size mismatch. The 84% probe sits on the plume axis at z = 0.75·D* above source top (2.82 m at 3.76 m; 2.81 m at 3.742 m; 2.91 m at 3.876 m), which lies inside fireRefinementZone on 0.125 m cells (4x finer edge, 64x smaller volume; production mesh likewise enforces L5 = 0.125 m within 3.00 m of plumeSource per line 93), NOT in the 0.50 m background region. It proves nothing about whether 0.50 m cells meet Pope >= 80%.
+   - Relative to the buoyancy-dominated fire region D*/dx is defined to describe (dx_fire = 0.125 m, D*/dx ~30–31): YES at that single centreline point, subject to two caveats: (a) exact fireRefinementZone cylinder bounds (snappyHexMeshDict/topoSetDict) are absent from /filesystem (inferred from 2,454 m³ cellZone volume); and (b) under SOW §3.1 crosswinds (5 m/s, 8 m/s, 12 m/s; Fr = 0.92–2.21; 5.4 m wind-tilted flame), one centreline probe does not cover shear layers, the wind-tilted plume trajectory (entering L4 = 0.25 m refinementBox_plume), or wall impingement.
+
+4. SITE AMBIENT REPRESENTATIVENESS AND EFFECT ON D*
+   Sea-level room air (20.0 °C, 101.325 kPa, 1.204 kg/m³, dry) does NOT represent the Avra Valley WUI site (~750 m elevation, ISA P_inf = 92.634 kPa [-8.6%], ASCE 7-22 K_e = 0.915 [cited ~0.92], T_inf = 35–42 °C [75 ALERT hot hours: 35.1–41.8 °C, mean 39.0 °C], RH = 10–25% [hot-hour mean 12.6%], actual rho_inf = 1.015–1.045 kg/m³ [13%–16% below 1.204 kg/m³]).
+   By ideal-gas cancellation (rho_inf · T_inf = P_inf / R_air):
+   - Raising T_inf from 20.0 °C to 35–42 °C at constant sea-level pressure leaves D* essentially unchanged (3.742 m -> 3.741–3.738 m, -0.04% to -0.13% from moist-air c_p rising to 1,008–1,016 J/(kg·K)).
+   - Lower barometric pressure at ~750 m elevation reduces rho_inf · T_inf by 8.6% and INCREASES D* by (101.325 kPa / 92.634 kPa)^(2/5) - 1 = +3.65% dry (+3.51% to +3.61% moist) to D* = 3.874–3.879 m (+0.13 m to +0.14 m above exact 3.742 m), pushing true fire-region D*/dx slightly HIGHER from 29.9 to 31.0. The ambient error (~3.5%) does not alter the band verdict; the 4x dx error (0.50 m vs. 0.125 m) governs.
+
+5. CLOSURE DETERMINATION AND WHAT WOULD SETTLE ITEM 4
+   Verdict: Peer-Review Checklist Item 4 CANNOT CLOSE on current file-server artifacts and rev B. Zero checklist items are closed.
+   Four blockers: (1) non-compliant rev B Verification placement (§3 ordering: Verification after Results) and layout (§§3, 6); (2) misstated D*/dx and unescalated resolution basis; (3) missing case_fine provenance (raw solver log, formal SLURM/run ID, turbulenceProperties SGS closure, wind case, snappyHexMeshDict/topoSetDict bounds, probe time-series, and fine-grid averaging window/cycle count); and (4) zero LES runs or Pope checks on the 11,214,862-cell production multi-region CHT mesh (live Case/system/controlDict is non-compliant: adjustTimeStep no, writeControl timeStep, fixed deltaT = 0.01 s, endTime 2000 [2,000 iterations/steps under steady-template controlDict rather than physical transient endTime = 60 s]).
+
+   Two closure pathways documented in the note:
+   - Pathway 1 (Conditional Rev C Interim Closure — no new runs, only if Marguerite approves): (1) Retrieve and archive missing case_fine provenance from borrego (/projects/CFDME-2025-041/case_fine) proving >= 10 puffing cycles time-average; (2) obtain Marguerite's signed §5 ruling accepting Pope-only (§5.2) resolution on case_fine and dispositioning D*/dx = 29.9–31.0 > 10; (3) reissue Phase 1 Report as rev C relocating Verification ahead of Results and Validation per §3, moving all corrected LES metrics (including fire-region dx and total cell counts per §3(b), SGS closure per §3(a), and §3(d) statement) into the Verification body, moving the three-grid table to an informational sensitivity appendix (no GCI), and reconciling L3/L4/L5 labels in log.snappyHexMesh_20251009.txt.
+   - Pathway 2 (Unconditional Closure — mandatory if Pathway 1 declined and before 11/07/2025 delivery): Execute compliant Sprint 2 transient fireFoam LES production runs on the 11,214,862-cell CHT mesh (or pre-run plume-zone resize to dx_fire = 0.39 m–0.50 m retaining L6/L7 wall/tie refinement) over >= 20 puffing cycles with site ambient inputs, extract multi-probe time-averaged Pope resolved-TKE (>= 80%) across all six SOW §3.1 cases (240°/270° × 5 m/s, 8 m/s, 12 m/s), and report all §§3 and 6 metrics in a §3-compliant Verification section placed ahead of Results and Validation.
+   - Boundary note: Closing Item 4 alone does not clear Phase 1 rev B for sign-off; Checklist Items 2, 3, 5, 6, 7, 9, and 10 also remain OPEN. Stamp boundary (Validation Procedure rev 2 §9): "CFD thermal analysis only. Fire-resistance rating certified separately by others."
+
+6. ROUND 1 QA/QC AUDIT DEFECTS RESOLVED AND VERIFIED
+   - [P0-GOVERNANCE] Added mandatory QA Verification Standard rev 3 §3 section-ordering defect ("6. Verification" placed after "5. Results" rather than ahead of Results and Validation) to Executive Summary Item 5, Section 2 non-waivable defects, Section 5 Blocker 1, Table 6 Pathways 1 & 2 (requiring Verification relocation ahead of Results and Validation with §3(b) fire-region dx and total cell counts in the Verification body), and Table 7 Decision Box.
+   - [P1-PRECISION] Corrected all five off-by-one source log line citations to exact 1-based line numbers: log.snappyHexMesh_20251009.txt lines 979, 56, 93, and 1106–1107; three_grid_study_outputs.txt lines 9–10.
+   - [P1-PRECISION / P1-CALC/UNIT] Eliminated all Units SOP rev 2 bare-number defects (appended m^(5/2) to 27.0925, 27.08, and 27.41; clarified endTime 2000 as 2,000 iterations/steps with fixed deltaT = 0.01 s vs. reference transient endTime = 60 s; updated 0.25/0.125 m to 0.25 m / 0.125 m; added units to pressure ratio (101.325 kPa / 92.634 kPa)^(2/5) - 1 and wind speeds 5 m/s, 8 m/s, 12 m/s); reconciled Table 3 headers to exact evaluation bases (Std 3.742 m, Rpt 3.76 m, Site 3.876 m) with 100% Python-verified quotient agreement; unified Table 5 on a single consistent dry-air c_p,d = 1,005 J/(kg·K) basis across all rows with an explicit thermodynamic basis note directly below the table.
+   - [P1-LOGIC] Tightened Section 2 and Table 4 Row D2 to distinguish discretionary over-resolution departing from §5.1 (not a physical constraint) from §5's mandatory Reviewing Engineer escalation triggered because neither criterion is currently substantiated on file-server records.
+   - [POLISH & VISUAL QA] Replaced all ASCII >= with Unicode ≥, widened Table 5 Column 1 so all 7 rows sit on single lines, cleaned Table 5 Column 8 header wrap, and verified the final 4-page layout via LibreOffice PDF export + inspect_document_pages at 180 DPI (PASS, zero clipping/overlap/overflow).
